@@ -17,6 +17,15 @@ NoNewPrivileges=yes
 # A listener on a port below 1024 needs a drop-in that adds
 # CAP_NET_BIND_SERVICE to this set and to AmbientCapabilities.
 CapabilityBoundingSet=
+# The cache directory below is the only persistent path the server can
+# write.
+ProtectSystem=strict
+ProtectHome=yes
+# systemd creates /var/cache/qdb_rest owned by qdb. The server spills there
+# once duckdb.spill_directory names that path and duckdb.max_spill_size is
+# above 0. Their defaults, an empty directory and 0 bytes, disable spilling,
+# so a query that exceeds the memory limit fails.
+CacheDirectory=qdb_rest
 # The server's /tmp and /var/tmp are its own, and systemd discards them at
 # each stop.
 PrivateTmp=yes
