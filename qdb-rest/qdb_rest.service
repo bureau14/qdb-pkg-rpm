@@ -12,9 +12,9 @@ WatchdogSec=30
 User=qdb
 Group=qdb
 # The + runs this line as root and outside the sandbox. When the log file
-# is missing, systemd recreates it owned by root, and this line makes qdb
-# its owner again, because logrotate switches to qdb for this file. The deb
-# and the rpm both install the tmpfiles entry as qdb-rest.conf.
+# is missing, systemd recreates it owned by root as it opens the log for
+# this line. The line then makes qdb the owner again, because logrotate
+# switches to qdb for this file.
 #
 # A missing /var/log/qdb still fails the start, because systemd opens the
 # log for this line too. systemd-tmpfiles creates the directory at boot and
@@ -35,7 +35,8 @@ ProtectHome=yes
 # systemd creates /var/cache/qdb_rest owned by qdb. The server spills there
 # once /etc/qdb/qdb_rest.yaml sets duckdb.spill_directory to that path and
 # duckdb.max_spill_size above 0. Their defaults, an empty directory and 0
-# bytes, disable spilling, so a query that exceeds the memory limit fails.
+# bytes, disable spilling, so a query that exceeds duckdb.memory_limit
+# fails.
 CacheDirectory=qdb_rest
 # The server's /tmp and /var/tmp are its own, and systemd discards them at
 # each stop.
@@ -51,8 +52,8 @@ RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-# DuckDB compiles no code at run time, so the server maps no memory that is
-# both writable and executable.
+# The server, the QuasarDB C API and DuckDB included, maps no memory that
+# is both writable and executable.
 MemoryDenyWriteExecute=yes
 # AF_UNIX carries the readiness and watchdog messages to the notify socket
 # of systemd.
