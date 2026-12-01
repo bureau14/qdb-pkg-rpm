@@ -7,7 +7,7 @@ ConditionPathExists=/etc/qdb/qdb_rest.yaml
 # qdb_rest reports READY=1 once its listeners are bound, and it sends a
 # keepalive at half of WatchdogSec. systemd appends the server's stdout and
 # stderr to /var/log/qdb/qdb_rest.log. The package's tmpfiles.d entry
-# creates that file.
+# creates that file, and logrotate truncates it in place.
 Type=notify
 WatchdogSec=30
 User=qdb

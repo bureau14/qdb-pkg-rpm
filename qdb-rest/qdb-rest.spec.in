@@ -10,10 +10,12 @@ URL:              https://www.quasardb.net/
 BuildArch:        $PACKAGE_ARCH
 Source0:          $PACKAGE_TARBALL
 Source1:          qdb_rest.service
+Source2:          qdb_rest_logrotate.conf
 Source3:          qdb_rest_tmpfiles.conf
 
 %{?systemd_requires}
 BuildRequires:    systemd
+Requires:         logrotate
 
 Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
 Requires(post):   systemd-units
@@ -40,6 +42,7 @@ install -p -D -m 644 etc/qdb_rest.yaml         %{buildroot}%{_sysconfdir}/qdb/qd
 
 # Systemd installation
 install -p -D -m 644 %{SOURCE1}                %{buildroot}%{_unitdir}/qdb_rest.service
+install -p -D -m 644 %{SOURCE2}                %{buildroot}%{_sysconfdir}/logrotate.d/%{name}
 install -p -D -m 644 %{SOURCE3}                %{buildroot}%{_tmpfilesdir}/%{name}.conf
 
 
@@ -51,6 +54,7 @@ install -p -D -m 644 %{SOURCE3}                %{buildroot}%{_tmpfilesdir}/%{nam
 %{_unitdir}/qdb_rest.service
 %{_tmpfilesdir}/%{name}.conf
 %config(noreplace)     %{_sysconfdir}/qdb/qdb_rest.yaml
+%config(noreplace)     %{_sysconfdir}/logrotate.d/%{name}
 
 %pre
 getent group qdb >/dev/null || \
