@@ -15,13 +15,12 @@ Group=qdb
 # is missing, systemd recreates it owned by root as it opens the log for
 # this line. The line then makes qdb the owner again, because logrotate
 # switches to qdb for this file.
-#
-# A missing /var/log/qdb still fails the start, because systemd opens the
-# log for this line too. systemd-tmpfiles creates the directory at boot and
-# when the package is installed.
 ExecStartPre=+/usr/bin/systemd-tmpfiles --create qdb-rest.conf
 ExecStart=/usr/bin/qdb_rest --config /etc/qdb/qdb_rest.yaml
 Restart=on-failure
+# systemd opens this file for every command of the unit, so a missing
+# /var/log/qdb fails the start. systemd-tmpfiles creates the directory at
+# boot and when the package is installed.
 StandardOutput=append:/var/log/qdb/qdb_rest.log
 
 NoNewPrivileges=yes
@@ -52,8 +51,8 @@ RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-# The server, the QuasarDB C API and DuckDB included, maps no memory that
-# is both writable and executable.
+# The server maps no memory that is both writable and executable, and
+# neither do the QuasarDB C API and DuckDB that it loads.
 MemoryDenyWriteExecute=yes
 # AF_UNIX carries the readiness and watchdog messages to the notify socket
 # of systemd.
