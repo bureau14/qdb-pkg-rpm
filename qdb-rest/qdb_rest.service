@@ -11,10 +11,11 @@ Type=notify
 WatchdogSec=30
 User=qdb
 Group=qdb
-# The + runs this line as root and outside the sandbox. It applies the
-# package's tmpfiles.d entry, so the log directory exists and the log file
-# belongs to qdb. Otherwise systemd recreates a missing log file as root,
-# and logrotate, which switches to qdb for it, cannot truncate it.
+# The + runs this line as root and outside the sandbox. systemd recreates a
+# missing log file as root, and this line gives it back to qdb, so that
+# logrotate, which switches to qdb for it, can truncate it. A missing
+# /var/log/qdb still fails the start, because systemd opens the log for
+# this line too.
 ExecStartPre=+/usr/bin/systemd-tmpfiles --create qdb-rest.conf
 ExecStart=/usr/bin/qdb_rest --config /etc/qdb/qdb_rest.yaml
 Restart=on-failure
