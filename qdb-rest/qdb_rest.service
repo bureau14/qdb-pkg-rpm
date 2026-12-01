@@ -6,12 +6,16 @@ ConditionPathExists=/etc/qdb/qdb_rest.yaml
 [Service]
 # qdb_rest reports READY=1 once its listeners are bound, and it sends a
 # keepalive at half of WatchdogSec. systemd appends the server's stdout and
-# stderr to /var/log/qdb/qdb_rest.log. The package's tmpfiles.d entry
-# creates that file, and logrotate truncates it in place.
+# stderr to /var/log/qdb/qdb_rest.log, which logrotate truncates in place.
 Type=notify
 WatchdogSec=30
 User=qdb
 Group=qdb
+# The + runs this line as root and outside the sandbox. It applies the
+# package's tmpfiles.d entry, so the log directory exists and the log file
+# belongs to qdb. Otherwise systemd recreates a missing log file as root,
+# and logrotate, which switches to qdb for it, cannot truncate it.
+ExecStartPre=+/usr/bin/systemd-tmpfiles --create qdb-rest.conf
 ExecStart=/usr/bin/qdb_rest --config /etc/qdb/qdb_rest.yaml
 Restart=on-failure
 StandardOutput=append:/var/log/qdb/qdb_rest.log
