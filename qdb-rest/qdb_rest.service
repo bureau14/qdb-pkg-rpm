@@ -4,15 +4,64 @@ After=network.target
 ConditionPathExists=/etc/qdb/qdb_rest.yaml
 
 [Service]
-# qdb_rest reports READY=1 when its listeners are bound, and it sends a
-# keepalive at half of WatchdogSec. It logs to stdout, which the journal
-# keeps.
+# qdb_rest reports READY=1 once its listeners are bound, and it sends a
+# keepalive at half of WatchdogSec. systemd appends the server's stdout and
+# stderr to /var/log/qdb/qdb_rest.log, which logrotate truncates in place.
 Type=notify
 WatchdogSec=30
 User=qdb
 Group=qdb
+# The + runs this line as root and outside the sandbox. When the log file
+# is missing, systemd recreates it owned by root as it opens the log for
+# this line. The line then makes qdb the owner again, because logrotate
+# switches to qdb for this file.
+ExecStartPre=+/usr/bin/systemd-tmpfiles --create qdb-rest.conf
 ExecStart=/usr/bin/qdb_rest --config /etc/qdb/qdb_rest.yaml
 Restart=on-failure
+# systemd opens this file for every command of the unit, so a missing
+# /var/log/qdb fails the start. systemd-tmpfiles creates the directory at
+# boot and when the package is installed.
+StandardOutput=append:/var/log/qdb/qdb_rest.log
+
+NoNewPrivileges=yes
+# A listener on a port below 1024 needs a drop-in that adds
+# CAP_NET_BIND_SERVICE to this set and to AmbientCapabilities.
+CapabilityBoundingSet=
+# The cache directory below is the only path the server can write that
+# survives a reboot. /dev/shm stays writable, and a reboot clears it.
+ProtectSystem=strict
+ProtectHome=yes
+# systemd creates /var/cache/qdb_rest owned by qdb. The server spills there
+# once /etc/qdb/qdb_rest.yaml sets duckdb.spill_directory to that path and
+# duckdb.max_spill_size above 0. Their defaults, an empty directory and 0
+# bytes, disable spilling, so a query that exceeds duckdb.memory_limit
+# fails.
+CacheDirectory=qdb_rest
+# The server's /tmp and /var/tmp are its own, and systemd discards them at
+# each stop.
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# The server maps no memory that is both writable and executable, and
+# neither do the QuasarDB C API and DuckDB that it loads.
+MemoryDenyWriteExecute=yes
+# AF_UNIX carries the readiness and watchdog messages to the notify socket
+# of systemd.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+# A call outside systemd's set for ordinary services fails with EPERM, so
+# the server reports an error instead of being killed.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target
