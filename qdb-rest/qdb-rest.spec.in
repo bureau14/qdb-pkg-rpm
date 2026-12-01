@@ -82,9 +82,8 @@ getent passwd qdb >/dev/null || \
 %{keep_file %{_sysconfdir}/qdb/qdb_rest.key.pem}
 
 %post
-# The unit applies the tmpfiles entry at each start. This line applies it at
-# install, so the log directory and file exist even when the service does
-# not start here.
+# The unit cannot start while /var/log/qdb is missing, so this line creates
+# the directory and the log file at install, before the first start.
 %tmpfiles_create %{name}.conf
 %systemd_post qdb_rest.service
 /bin/systemctl daemon-reload &> /dev/null || :
