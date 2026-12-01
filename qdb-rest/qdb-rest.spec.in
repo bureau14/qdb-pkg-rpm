@@ -16,9 +16,12 @@ Source3:          qdb_rest_tmpfiles.conf
 %{?systemd_requires}
 BuildRequires:    systemd
 Requires:         logrotate
-# systemd 239 is the first release that knows the unit's system call
-# filter. systemd 239 to 244 start the unit, and they log a warning for
-# each sandbox line they do not know and ignore that line.
+# systemd 239 is the first release that knows the @system-service set of
+# the unit's SystemCallFilter line. Releases from 239 to 244 start the unit,
+# and they log a warning for each sandbox line they do not know, such as
+# ProtectClock, and ignore it. The other lines still confine the server.
+# Rocky Linux 8, with systemd 239, ignores ProtectKernelLogs, ProtectClock
+# and ProtectHostname.
 Requires:         systemd >= 239
 
 Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
@@ -47,6 +50,8 @@ install -p -D -m 644 etc/qdb_rest.yaml         %{buildroot}%{_sysconfdir}/qdb/qd
 # Systemd installation
 install -p -D -m 644 %{SOURCE1}                %{buildroot}%{_unitdir}/qdb_rest.service
 install -p -D -m 644 %{SOURCE2}                %{buildroot}%{_sysconfdir}/logrotate.d/%{name}
+# common/pack.sh names the package after this file, so %{name} is qdb-rest,
+# and the unit's ExecStartPre line applies this entry as qdb-rest.conf.
 install -p -D -m 644 %{SOURCE3}                %{buildroot}%{_tmpfilesdir}/%{name}.conf
 
 
