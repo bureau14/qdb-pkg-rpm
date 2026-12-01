@@ -10,9 +10,19 @@ URL:              https://www.quasardb.net/
 BuildArch:        $PACKAGE_ARCH
 Source0:          $PACKAGE_TARBALL
 Source1:          qdb_rest.service
+Source2:          qdb_rest_logrotate.conf
+Source3:          qdb_rest_tmpfiles.conf
 
 %{?systemd_requires}
 BuildRequires:    systemd
+Requires:         logrotate
+# systemd 239 is the first release that knows the @system-service set of
+# the unit's SystemCallFilter line. Releases from 239 to 244 start the unit,
+# and they log a warning for each sandbox line they do not know, such as
+# ProtectClock, and ignore it. The other lines still confine the server.
+# Rocky Linux 8, with systemd 239, ignores ProtectKernelLogs, ProtectClock
+# and ProtectHostname.
+Requires:         systemd >= 239
 
 Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
 Requires(post):   systemd-units
@@ -39,6 +49,10 @@ install -p -D -m 644 etc/qdb_rest.yaml         %{buildroot}%{_sysconfdir}/qdb/qd
 
 # Systemd installation
 install -p -D -m 644 %{SOURCE1}                %{buildroot}%{_unitdir}/qdb_rest.service
+install -p -D -m 644 %{SOURCE2}                %{buildroot}%{_sysconfdir}/logrotate.d/%{name}
+# common/pack.sh names the package after this file, so %{name} is qdb-rest,
+# and the unit's ExecStartPre line applies this entry as qdb-rest.conf.
+install -p -D -m 644 %{SOURCE3}                %{buildroot}%{_tmpfilesdir}/%{name}.conf
 
 
 %files
@@ -47,7 +61,9 @@ install -p -D -m 644 %{SOURCE1}                %{buildroot}%{_unitdir}/qdb_rest.
 
 %attr(755, root, root) %{_bindir}/qdb_rest
 %{_unitdir}/qdb_rest.service
+%{_tmpfilesdir}/%{name}.conf
 %config(noreplace)     %{_sysconfdir}/qdb/qdb_rest.yaml
+%config(noreplace)     %{_sysconfdir}/logrotate.d/%{name}
 
 %pre
 getent group qdb >/dev/null || \
@@ -66,6 +82,9 @@ getent passwd qdb >/dev/null || \
 %{keep_file %{_sysconfdir}/qdb/qdb_rest.key.pem}
 
 %post
+# The unit cannot start while /var/log/qdb is missing, so this line creates
+# the directory and the log file at install, before the first start.
+%tmpfiles_create %{name}.conf
 %systemd_post qdb_rest.service
 /bin/systemctl daemon-reload &> /dev/null || :
 

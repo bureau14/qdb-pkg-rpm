@@ -2,10 +2,12 @@
 # Docker image that installs our RPM, launches the server and detaches
 # into systemd init.
 
-FROM centos/systemd
+# The package requires systemd 239 or later for the unit's system call
+# filter, and Rocky Linux 9 ships systemd 252.
+FROM rockylinux/rockylinux:9-ubi-init
 
 COPY qdb-rest-*.rpm .
-RUN yum install -y qdb-rest-*.rpm
+RUN dnf install -y qdb-rest-*.rpm
 RUN systemctl enable qdb_rest
 
 # Every configuration key is also an environment variable, so the image
