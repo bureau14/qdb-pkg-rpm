@@ -48,6 +48,10 @@ MemoryDenyWriteExecute=yes
 # of systemd.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallArchitectures=native
+# A call outside systemd's set for ordinary services fails with EPERM, so
+# the server reports an error instead of being killed.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target

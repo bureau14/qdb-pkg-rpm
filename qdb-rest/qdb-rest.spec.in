@@ -16,6 +16,10 @@ Source3:          qdb_rest_tmpfiles.conf
 %{?systemd_requires}
 BuildRequires:    systemd
 Requires:         logrotate
+# The unit's system call filter needs systemd 239 or later. Releases with
+# systemd 239 to 244 run the unit and skip, with a warning, the sandbox
+# lines they do not know.
+Requires:         systemd >= 239
 
 Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
 Requires(post):   systemd-units
