@@ -22,8 +22,10 @@ CapabilityBoundingSet=
 ProtectSystem=strict
 ProtectHome=yes
 # The package creates these directories for RocksDB and the daemon's logs.
-# If qdbd.conf moves either path, grant write access to the new location in
-# a systemd drop-in. Paths hidden by ProtectHome also need a home override.
+# Grant write access in a systemd drop-in when qdbd.conf moves either path
+# or the daemon writes backups elsewhere. SQL user management renames
+# the user list, so it needs write access to the user-list and backup
+# directories. Paths hidden by ProtectHome also need a home override.
 ReadWritePaths=-/var/lib/qdb -/var/log/qdb
 # The server's /tmp and /var/tmp are its own, and systemd discards them at
 # each stop.
