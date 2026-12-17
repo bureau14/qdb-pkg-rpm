@@ -15,5 +15,39 @@ TimeoutStopSec=0
 LimitNOFILE=262144
 LimitCORE=infinity
 
+NoNewPrivileges=yes
+# A listener on a port below 1024 needs a drop-in that adds
+# CAP_NET_BIND_SERVICE to this set and to AmbientCapabilities.
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+# ProtectSystem makes /etc read-only. SQL user management needs directory
+# write access to replace users.conf by rename and create backups.
+ReadWritePaths=-/etc/qdb
+# The server's /tmp and /var/tmp are its own, and systemd discards them at
+# each stop.
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# The daemon uses IP sockets for clients and cluster peers. AF_UNIX keeps
+# local sockets available to system libraries. AF_NETLINK lets the daemon
+# resolve the address of an interface named in qdbd.conf.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+# A call outside systemd's set for ordinary services fails with EPERM, so
+# the server reports an error instead of being killed.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
 [Install]
 WantedBy=multi-user.target
