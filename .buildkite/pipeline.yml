@@ -1,0 +1,35 @@
+steps:
+  - step_id: package
+    label: Package
+    matrix:
+      setup:
+        platform: [linux-amd64-haswell, linux-aarch64]
+        # We only package release builds
+        build_type: [Release]
+    container: { compose: docker-compose.yml, run: build, chown: true }
+    env: {}
+    commands:
+      - bash qdb-api/pack.sh artifacts/*-api.tar.gz
+      - bash qdb-server/pack.sh artifacts/*-server.tar.gz
+      - bash qdb-utils/pack.sh artifacts/*-utils.tar.gz
+      - bash qdb-rest/pack.sh artifacts/*-rest.tar.gz
+      - bash qdb-code-signing/rpmsign.sh $(find . -name '*.rpm')
+    plugins:
+      - bureau14/qdb-artifacts#master:
+          download:
+            clean: true
+            projects:
+              - project_id: qdb-pkg-archives
+                step: [api, server, utils, rest]
+                files: ["*.tar.gz"]
+                output-dir: artifacts
+              - project_id: qdb-code-signing
+                latest: true
+                variant: build
+                step: build
+                files: ["qdb-code-signing.tar.gz"]
+                extract: true
+                output-dir: qdb-code-signing
+          upload:
+            files: ["qdb-*/*.rpm"]
+          promote: {}
