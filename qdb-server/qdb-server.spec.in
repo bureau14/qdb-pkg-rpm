@@ -15,7 +15,8 @@ Source3:        qdbd_logrotate.conf
 Source4:        qdbd_tmpfiles.conf
 
 %{?systemd_requires}
-Requires:       systemd, logrotate
+Requires:       logrotate
+Requires:       systemd >= 239
 
 Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
 Requires(post):   systemd-units
@@ -85,7 +86,6 @@ touch %{buildroot}%{_sysconfdir}/qdb/qdbd.env
 %{_bindir}/qdbd
 %{_bindir}/qdb_cluster_keygen
 %{_bindir}/qdb_user_add
-%{_sysconfdir}/logrotate.d/%{name}
 %{_sysconfdir}/tmpfiles.d/%{name}.conf
 %{_sysconfdir}/sysctl.d/99-%{name}.conf
 
@@ -111,7 +111,8 @@ touch %{buildroot}%{_sysconfdir}/qdb/qdbd.env
 %attr(600, qdb, qdb)             %{_sysconfdir}/qdb/qdbd.conf
 %attr(600, qdb, qdb)             %{_sysconfdir}/qdb/qdbd.env
 
-%attr(644, root, root)           %{_sysconfdir}/logrotate.d/%{name}
+# Preserve the logrotate configuration across updates.
+%config(noreplace) %attr(644, root, root) %{_sysconfdir}/logrotate.d/%{name}
 %attr(644, root, root)           %{_sysconfdir}/tmpfiles.d/%{name}.conf
 %attr(644, root, root)           %{_sysconfdir}/sysctl.d/99-%{name}.conf
 
