@@ -22,6 +22,10 @@ Requires(pre):    /usr/sbin/useradd, /usr/sbin/groupadd
 Requires(post):   systemd-units
 Requires(postun): systemd-units, /usr/sbin/userdel
 
+# The server archive contains prebuilt binaries without sources. On RHEL 8,
+# RPM rejects the empty debugsource file list. Undefine the macro to keep
+# debuginfo alone, since RPM tests whether the macro exists even if set to 0.
+%undefine _debugsource_packages
 %debug_package
 %undefine _missing_build_ids_terminate_build
 
